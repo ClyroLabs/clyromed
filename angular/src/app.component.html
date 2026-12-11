@@ -1,0 +1,119 @@
+<div class="neural-bg relative min-h-screen w-full flex items-start justify-center overflow-x-hidden p-4 pt-8 md:pt-12">
+  <!-- Dynamic Tech Glows (Simulating the dragon energy) -->
+  <div
+    class="absolute top-[-10%] left-[20%] w-[600px] h-[600px] bg-cyan-500/10 rounded-full blur-[100px] pointer-events-none animate-pulse">
+  </div>
+  <div
+    class="absolute bottom-[-10%] right-[20%] w-[500px] h-[500px] bg-blue-600/10 rounded-full blur-[100px] pointer-events-none">
+  </div>
+
+  <!-- Connector Lines (SVG Overlay for tech feel) -->
+  <svg class="absolute inset-0 w-full h-full pointer-events-none opacity-20" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="lineGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" style="stop-color:#00F0FF;stop-opacity:0" />
+        <stop offset="50%" style="stop-color:#00F0FF;stop-opacity:1" />
+        <stop offset="100%" style="stop-color:#00F0FF;stop-opacity:0" />
+      </linearGradient>
+    </defs>
+    <path d="M0,100 Q400,300 800,100 T1600,300" stroke="url(#lineGrad)" stroke-width="1" fill="none" />
+    <path d="M-100,600 Q500,400 900,800 T1800,500" stroke="url(#lineGrad)" stroke-width="1" fill="none" />
+  </svg>
+
+  <!-- Main Container: Dynamic Width based on containerClass computed signal -->
+  <div [class]="containerClass() + ' z-10 relative transition-all duration-500 ease-in-out'">
+
+    <!-- Logo Area - Hidden on Dashboard/Internal views -->
+    @if (currentView() === 'login' || currentView() === 'register') {
+    <div class="text-center mb-10 group cursor-default">
+      <div
+        class="relative inline-flex items-center justify-center w-24 h-24 mb-6 transition-transform duration-500 group-hover:scale-105">
+
+        <!-- Outer Glow Ring -->
+        <div
+          class="absolute inset-0 rounded-full bg-cyan-400/20 blur-xl group-hover:bg-cyan-400/30 transition-all duration-500">
+        </div>
+
+        <!-- Logo Container -->
+        <div
+          class="relative w-full h-full bg-[#050b14] border border-cyan-500/30 rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(0,240,255,0.15)] group-hover:shadow-[0_0_50px_rgba(0,240,255,0.3)] transition-all duration-500 overflow-hidden">
+
+          <!-- Inner Shine -->
+          <div class="absolute inset-0 bg-gradient-to-tr from-transparent via-cyan-500/10 to-transparent"></div>
+
+          <!-- Clyro Med Logo -->
+          <img src="assets/clyro-med-logo.png" alt="Clyro Med"
+            class="w-16 h-16 object-contain drop-shadow-[0_0_10px_rgba(0,240,255,0.8)] relative z-10">
+        </div>
+      </div>
+
+      <h1 class="text-4xl font-bold tracking-[0.2em] text-white mb-2 neon-text-glow font-[Poppins]">CLYRO</h1>
+      <div class="flex items-center justify-center gap-2">
+        <div class="h-[1px] w-8 bg-gradient-to-r from-transparent to-cyan-500"></div>
+        <p class="text-cyan-400 text-xs font-semibold tracking-widest uppercase">Medical Intelligence</p>
+        <div class="h-[1px] w-8 bg-gradient-to-l from-transparent to-cyan-500"></div>
+      </div>
+    </div>
+    }
+
+    <!-- View Switcher -->
+    @switch (currentView()) {
+    @case ('login') {
+    <app-login [isReturning]="isReturningUser()" (registerRequested)="toggleView('register')"
+      (loginSuccess)="onLoginSuccess()" (adminRequested)="toggleView('admin')"></app-login>
+    }
+    @case ('register') {
+    <app-register (loginRequested)="toggleView('login')"></app-register>
+    }
+    @case ('dashboard') {
+    <app-patient-dashboard (navigateTo)="toggleView($event.view, $event.data)"
+      (logout)="logout()"></app-patient-dashboard>
+    }
+    @case ('telemedicine') {
+    <div class="w-full animate-fade-in">
+      <!-- Pass 'mode' input -->
+      <app-telemedicine [mode]="telemedMode()" (goBack)="toggleView('dashboard')"
+        (navigateToVideo)="toggleView('video-room')" (navigateToPlans)="toggleView('plans')">
+      </app-telemedicine>
+    </div>
+    }
+    @case ('admin') {
+    <div class="w-full animate-fade-in">
+      <app-admin-panel (logout)="logout()"></app-admin-panel>
+    </div>
+    }
+    @case ('video-room') {
+    <app-video-room (exitRoom)="toggleView('dashboard')"></app-video-room>
+    }
+    @case ('profile') {
+    <app-user-profile (goBack)="toggleView('dashboard')" (navigateToPlans)="toggleView('plans')"></app-user-profile>
+    }
+    @case ('plans') {
+    <app-subscription-plans (goBack)="toggleView('dashboard')"
+      (planUpgraded)="toggleView('dashboard')"></app-subscription-plans>
+    }
+    }
+
+    <!-- Footer -->
+    @if (currentView() === 'login' || currentView() === 'register') {
+    <div class="mt-16 text-center pb-8 opacity-80 hover:opacity-100 transition-opacity duration-500">
+      <div
+        class="inline-flex items-center gap-3 px-5 py-2 rounded-full border border-cyan-500/10 bg-cyan-950/20 backdrop-blur-sm shadow-[0_0_15px_rgba(0,240,255,0.05)]">
+        <div class="relative flex h-2 w-2">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2 w-2 bg-cyan-500"></span>
+        </div>
+        <p class="text-[10px] text-cyan-400/80 font-mono tracking-[0.2em] uppercase font-bold shadow-cyan-500/50">
+          Secure Connection // Clyro Med v2.5
+        </p>
+      </div>
+
+      <!-- Clyro Labs Branding -->
+      <div class="mt-6 flex items-center justify-center gap-4 opacity-60 hover:opacity-100 transition-opacity">
+        <span class="text-xs text-gray-500 uppercase tracking-widest">Powered by</span>
+        <img src="assets/clyro-labs-logo.png" alt="Clyro Labs" class="h-14 object-contain">
+      </div>
+    </div>
+    }
+  </div>
+</div>

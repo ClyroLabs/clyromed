@@ -1,0 +1,125 @@
+
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clyro Med</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --neon-cyan: #00F0FF;
+      --neon-blue: #0066FF;
+      --deep-bg: #0A192F; /* Updated to Deep Navy Blue */
+      --glass-bg: rgba(10, 25, 47, 0.7);
+      --glass-border: rgba(0, 240, 255, 0.15);
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background-color: var(--deep-bg);
+      color: #ffffff;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Neural Network Background Pattern */
+    .neural-bg {
+      background-color: var(--deep-bg);
+      background-image: 
+        radial-gradient(circle at 50% 50%, rgba(0, 240, 255, 0.03) 0%, transparent 50%),
+        radial-gradient(var(--neon-cyan) 1px, transparent 1px),
+        radial-gradient(var(--neon-blue) 1px, transparent 1px);
+      background-size: 100% 100%, 40px 40px, 80px 80px;
+      background-position: center, 0 0, 20px 20px;
+      min-height: 100vh;
+      width: 100%;
+    }
+
+    .glass-panel {
+      background: var(--glass-bg);
+      /* Reduced blur for better scroll performance on mobile */
+      backdrop-filter: blur(12px); 
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 
+        0 4px 30px rgba(0, 0, 0, 0.5),
+        0 0 0 1px rgba(0, 240, 255, 0.05),
+        inset 0 0 20px rgba(0, 240, 255, 0.02);
+      /* GPU Acceleration Hint */
+      transform: translateZ(0); 
+    }
+
+    .glass-input {
+      background: rgba(0, 240, 255, 0.03);
+      border: 1px solid rgba(0, 240, 255, 0.1);
+      color: #fff;
+      transition: all 0.3s ease;
+    }
+
+    .glass-input:focus {
+      border-color: var(--neon-cyan);
+      background: rgba(0, 240, 255, 0.08);
+      outline: none;
+      box-shadow: 0 0 15px rgba(0, 240, 255, 0.2);
+    }
+
+    .neon-button {
+      background: linear-gradient(135deg, #00C2FF 0%, #0066FF 100%);
+      position: relative;
+      overflow: hidden;
+      transition: all 0.3s ease;
+      box-shadow: 0 0 20px rgba(0, 194, 255, 0.3);
+    }
+    
+    .neon-button:hover {
+      box-shadow: 0 0 30px rgba(0, 194, 255, 0.5);
+      transform: translateY(-1px);
+    }
+
+    .neon-button:active {
+      transform: translateY(1px);
+    }
+
+    .neon-text-glow {
+      text-shadow: 0 0 10px rgba(0, 240, 255, 0.5);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--deep-bg); 
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #172a46; 
+      border-radius: 4px;
+    }
+  </style>
+<script type="importmap">
+{
+  "imports": {
+    "rxjs": "https://esm.sh/rxjs@^7.8.2?conditions=es2015",
+    "rxjs/operators": "https://esm.sh/rxjs@^7.8.2/operators?conditions=es2015",
+    "d3": "https://esm.sh/d3@^7.8.5?conditions=es2015",
+    "@angular/compiler": "https://esm.sh/@angular/compiler@^21.0.6?external=rxjs",
+    "@angular/platform-browser": "https://esm.sh/@angular/platform-browser@^21.0.6?external=rxjs",
+    "@angular/core": "https://esm.sh/@angular/core@^21.0.6?external=rxjs",
+    "@angular/common": "https://esm.sh/@angular/common@^21.0.6?external=rxjs",
+    "@angular/forms": "https://esm.sh/@angular/forms@^21.0.6?external=rxjs",
+    "@google/genai": "https://esm.sh/@google/genai@^1.34.0?external=rxjs",
+    "html2canvas": "https://esm.sh/html2canvas@1.4.1",
+    "jspdf": "https://esm.sh/jspdf@2.5.1"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body>
+  <app-root></app-root>
+</body>
+</html>

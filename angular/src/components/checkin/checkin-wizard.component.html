@@ -1,0 +1,203 @@
+
+<!-- Modal Overlay -->
+<div class="fixed inset-0 z-[60] flex items-center justify-center p-4 animate-fade-in">
+  <!-- Backdrop -->
+  <div class="absolute inset-0 bg-[#02040A]/90 backdrop-blur-sm" (click)="cancel()"></div>
+
+  <!-- Wizard Card -->
+  <div class="relative w-full max-w-2xl bg-[#050b14] border border-cyan-500/20 rounded-3xl shadow-[0_0_50px_rgba(0,240,255,0.15)] overflow-hidden flex flex-col max-h-[90vh] transition-all">
+    
+    <!-- Top Glow -->
+    <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-cyan-500 to-transparent opacity-75"></div>
+
+    <!-- Header (Hidden if Analyzing) -->
+    @if (!isAnalyzing()) {
+        <div class="p-6 border-b border-white/5 flex justify-between items-center relative z-10 bg-[#050b14]">
+        <div>
+            <h2 class="text-xl font-bold text-white tracking-wide">{{ t().wizTitle }}</h2>
+            <div class="flex items-center gap-2 mt-2">
+                @for (i of [1, 2, 3, 4, 5]; track i) {
+                    <div [class]="'h-1 rounded-full transition-all duration-300 ' + (currentStep() >= i ? 'w-8 bg-cyan-400 shadow-[0_0_5px_#00F0FF]' : 'w-2 bg-gray-700')"></div>
+                }
+            </div>
+        </div>
+        <button (click)="cancel()" class="p-2 rounded-full hover:bg-white/10 text-gray-400 hover:text-white transition-colors">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+        </button>
+        </div>
+    }
+
+    <!-- Content Area -->
+    <div class="p-6 overflow-y-auto flex-1 relative min-h-[300px] scroll-smooth">
+      
+      <!-- LOADING STATE (RESTORED CLINICAL FEEL) -->
+      @if (isAnalyzing()) {
+        <div class="absolute inset-0 flex flex-col items-center justify-center bg-[#050b14] z-20 animate-fade-in p-8 text-center">
+           <div class="relative w-24 h-24 mb-8">
+              <div class="absolute inset-0 border-4 border-cyan-500/30 rounded-full"></div>
+              <div class="absolute inset-0 border-4 border-t-cyan-400 rounded-full animate-spin"></div>
+              <div class="absolute inset-4 bg-cyan-500/20 rounded-full blur-md animate-pulse"></div>
+              <!-- Neural Icon Center -->
+              <div class="absolute inset-0 flex items-center justify-center">
+                  <svg class="w-8 h-8 text-cyan-400 animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
+              </div>
+           </div>
+           
+           <h3 class="text-xl text-white font-bold mb-2">{{ t().aiAnalyzing }}</h3>
+           <p class="text-cyan-400 font-mono text-xs tracking-widest animate-pulse mb-6 uppercase">{{ analysisText() }}</p>
+           
+           <!-- Progress Bar -->
+           <div class="w-full max-w-sm h-1 bg-gray-800 rounded-full overflow-hidden">
+               <div class="h-full bg-cyan-500 transition-all duration-100 ease-linear" [style.width.%]="analysisProgress()"></div>
+           </div>
+        </div>
+      } 
+      
+      <!-- WIZARD STEPS -->
+      @else {
+        
+        <!-- Step 1: Mood -->
+        @if (currentStep() === 1) {
+            <div class="animate-fade-in flex flex-col py-4">
+                <h3 class="text-2xl text-white font-bold mb-8 text-center">{{ t().wizStepMood }}</h3>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 content-center">
+                    @for (option of moodOptions; track option.value) {
+                        <button 
+                            (click)="selectedMood.set(option.value)"
+                            [class]="selectedMood() === option.value 
+                                ? 'bg-cyan-500/20 text-cyan-400 scale-105 shadow-[0_0_20px_rgba(0,240,255,0.2)] border-cyan-500' 
+                                : 'bg-white/5 text-gray-400 border-white/10 hover:bg-white/10 hover:border-white/20'"
+                            class="p-4 rounded-2xl border transition-all duration-200 flex flex-col items-center gap-3 group aspect-square justify-center relative overflow-hidden">
+                            
+                            <div class="w-16 h-16 transition-transform duration-300 group-hover:scale-110">
+                                @switch (option.value) {
+                                    @case ('great') {
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-full h-full text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.5)]"><circle cx="12" cy="12" r="10" /><path d="M8 14s1.5 2 4 2 4-2 4-2" stroke-linecap="round" /><path d="M9 9l.01 0M15 9l.01 0" stroke-width="3" stroke-linecap="round" /><path d="M15.5 8.5L18 6M8.5 8.5L6 6" stroke-linecap="round" /></svg>
+                                    }
+                                    @case ('good') {
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-full h-full text-cyan-400 drop-shadow-[0_0_8px_rgba(34,211,238,0.5)]"><circle cx="12" cy="12" r="10" /><path d="M8 14s1.5 2 4 2 4-2 4-2" stroke-linecap="round" /><path d="M9 9l.01 0M15 9l.01 0" stroke-width="3" stroke-linecap="round" /></svg>
+                                    }
+                                    @case ('neutral') {
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-full h-full text-gray-300"><circle cx="12" cy="12" r="10" /><path d="M8 15h8" stroke-linecap="round" /><path d="M9 9l.01 0M15 9l.01 0" stroke-width="3" stroke-linecap="round" /></svg>
+                                    }
+                                    @case ('sad') {
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-full h-full text-blue-400"><circle cx="12" cy="12" r="10" /><path d="M16 16s-1.5-2-4-2-4 2-4 2" stroke-linecap="round" /><path d="M9 9l.01 0M15 9l.01 0" stroke-width="3" stroke-linecap="round" /></svg>
+                                    }
+                                    @case ('awful') {
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-full h-full text-red-500 drop-shadow-[0_0_8px_rgba(239,68,68,0.5)]"><circle cx="12" cy="12" r="10" /><path d="M15 9l-1 1-1-1 1-1 1 1zM9 9l-1 1-1-1 1-1 1 1z" fill="currentColor"/><path d="M16 15s-1.5-1-4-1-4 1-4 1" stroke-linecap="round" /></svg>
+                                    }
+                                }
+                            </div>
+                            <span [class]="'font-bold uppercase text-xs tracking-wider ' + (selectedMood() === option.value ? 'text-cyan-300' : 'text-gray-400')">{{ t()[option.labelKey] }}</span>
+                        </button>
+                    }
+                </div>
+            </div>
+        }
+
+        <!-- Step 2: Sleep -->
+        @if (currentStep() === 2) {
+            <div class="animate-fade-in space-y-10 flex flex-col justify-center py-4">
+                <h3 class="text-2xl text-white font-bold text-center">{{ t().wizStepSleep }}</h3>
+                <div class="bg-[#02040A] p-8 rounded-3xl border border-white/10 relative overflow-hidden">
+                     <div class="absolute inset-0 bg-cyan-500/5"></div>
+                    <div class="flex justify-between items-end mb-6 relative z-10">
+                        <span class="text-gray-400 text-xs font-bold uppercase tracking-widest">Duration</span>
+                        <span class="text-5xl font-black text-white tracking-tighter">{{ sleepHours() }}<span class="text-lg text-cyan-400 font-bold ml-1">h</span></span>
+                    </div>
+                    <input type="range" min="0" max="12" step="0.5" [(ngModel)]="sleepHours" class="w-full h-3 bg-gray-800 rounded-lg appearance-none cursor-pointer accent-cyan-400 relative z-10">
+                    <div class="flex justify-between text-[10px] text-gray-500 font-mono mt-2 uppercase">
+                        <span>0h</span>
+                        <span>6h</span>
+                        <span>12h</span>
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-4">
+                    <button (click)="sleepQuality.set('bad')" [class]="sleepQuality() === 'bad' ? 'bg-red-500/20 border-red-500 text-red-400 shadow-[0_0_20px_rgba(239,68,68,0.2)]' : 'bg-white/5 text-gray-400 border border-white/10'" class="p-4 rounded-2xl text-sm font-bold uppercase transition-all hover:scale-105 active:scale-95 border">{{ t().sleepBad }}</button>
+                    <button (click)="sleepQuality.set('avg')" [class]="sleepQuality() === 'avg' ? 'bg-yellow-500/20 border-yellow-500 text-yellow-400 shadow-[0_0_20px_rgba(234,179,8,0.2)]' : 'bg-white/5 text-gray-400 border border-white/10'" class="p-4 rounded-2xl text-sm font-bold uppercase transition-all hover:scale-105 active:scale-95 border">{{ t().sleepAvg }}</button>
+                    <button (click)="sleepQuality.set('great')" [class]="sleepQuality() === 'great' ? 'bg-green-500/20 border-green-500 text-green-400 shadow-[0_0_20px_rgba(34,197,94,0.2)]' : 'bg-white/5 text-gray-400 border border-white/10'" class="p-4 rounded-2xl text-sm font-bold uppercase transition-all hover:scale-105 active:scale-95 border">{{ t().sleepGreat }}</button>
+                </div>
+            </div>
+        }
+
+        <!-- Step 3: Activity -->
+        @if (currentStep() === 3) {
+            <div class="animate-fade-in space-y-8 flex flex-col justify-center py-4">
+                <h3 class="text-2xl text-white font-bold text-center mb-4">{{ t().wizStepPhys }}</h3>
+                <div class="bg-cyan-900/10 p-6 rounded-3xl border border-cyan-500/20">
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="text-cyan-200 text-sm font-bold uppercase tracking-wider flex items-center gap-2"><svg class="w-5 h-5 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.384-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" /></svg>{{ t().wizWater }}</span>
+                        <span class="text-2xl font-black text-cyan-400">{{ waterLitres() }}L</span>
+                    </div>
+                    <input type="range" min="0" max="5" step="0.1" [(ngModel)]="waterLitres" class="w-full h-3 bg-gray-800 rounded-lg appearance-none cursor-pointer accent-cyan-400">
+                </div>
+                <div class="bg-orange-900/10 p-6 rounded-3xl border border-orange-500/20">
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="text-orange-200 text-sm font-bold uppercase tracking-wider flex items-center gap-2"><svg class="w-5 h-5 text-orange-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>{{ t().wizSteps }}</span>
+                        <span class="text-2xl font-black text-orange-400">{{ stepCount() }}</span>
+                    </div>
+                    <input type="range" min="0" max="20000" step="100" [(ngModel)]="stepCount" class="w-full h-3 bg-gray-800 rounded-lg appearance-none cursor-pointer accent-orange-400">
+                </div>
+            </div>
+        }
+
+        <!-- Step 4: Food -->
+        @if (currentStep() === 4) {
+            <div class="animate-fade-in flex flex-col justify-center py-4">
+                <h3 class="text-2xl text-white font-bold mb-8 text-center">{{ t().wizStepFood }}</h3>
+                <div class="flex flex-wrap justify-center gap-4">
+                    @for (food of foodOptions; track food.value) {
+                        <button (click)="toggleFood(food.value)" [class]="selectedFoods().includes(food.value) ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500 shadow-[0_0_20px_rgba(0,240,255,0.2)] scale-110' : 'bg-white/5 text-gray-400 border-white/10 hover:bg-white/10'" class="w-32 h-32 rounded-2xl font-bold transition-all duration-300 flex flex-col items-center justify-center gap-3 border">
+                            <div class="w-12 h-12">
+                                @switch (food.value) {
+                                    @case ('light') { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-full h-full"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z" /><path d="M16 8L2 22" /><path d="M17.5 15H9" /></svg> }
+                                    @case ('healthy') { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-full h-full"><path d="M12 20.94c1.5-1.5 6-5.57 6-10.4 0-3.31-2.69-6-6-6S6 7.23 6 10.54c0 4.83 4.5 8.9 6 10.4z" /><path d="M12 2v2.5" /><path d="M12 4.5c1.5-1.5 2-1 2-1" /></svg> }
+                                    @case ('heavy') { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-full h-full"><path d="M6 11c0-2.8 2.2-5 5-5s5 2.2 5 5v3H6v-3z" /><path d="M6 14h10v2a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3v-2z" /><path d="M3 11h3" /><path d="M16 11h3" /></svg> }
+                                    @case ('fastfood') { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-full h-full"><path d="M12 4a7 7 0 0 0-7 7v1h14v-1a7 7 0 0 0-7-7z" /><path d="M5 15h14v4a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-4z" /><path d="M5 12h14" /></svg> }
+                                }
+                            </div>
+                            <span class="text-xs uppercase tracking-wider">{{ t()[food.labelKey] }}</span>
+                        </button>
+                    }
+                </div>
+                <p class="text-center text-gray-500 text-xs mt-8 uppercase tracking-widest">Select all that apply</p>
+            </div>
+        }
+
+        <!-- Step 5: Symptoms -->
+        @if (currentStep() === 5) {
+             <div class="animate-fade-in flex flex-col py-4 h-[300px]">
+                <h3 class="text-2xl text-white font-bold mb-6 text-center">{{ t().wizStepSymp }}</h3>
+                <div class="flex-1 relative">
+                    <textarea [(ngModel)]="symptoms" [placeholder]="t().sympPlaceholder" class="w-full h-full p-6 rounded-3xl bg-[#02040A] border border-white/10 placeholder-gray-600 resize-none text-white text-lg focus:border-cyan-500 focus:shadow-[0_0_20px_rgba(0,240,255,0.1)] transition-all outline-none"></textarea>
+                    <div class="absolute bottom-4 right-4 text-xs text-gray-600 font-mono">Optional</div>
+                </div>
+             </div>
+        }
+      }
+    </div>
+
+    <!-- Navigation Footer -->
+    @if (!isAnalyzing()) {
+        <div class="p-6 border-t border-white/5 flex justify-between items-center bg-[#02040A]/80 backdrop-blur-md">
+        @if (currentStep() > 1) {
+            <button (click)="prevStep()" class="text-sm font-bold text-gray-400 hover:text-white uppercase tracking-wider px-4 py-2 transition-colors flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
+                {{ t().wizBack }}
+            </button>
+        } @else {
+            <div></div>
+        }
+
+        <button (click)="nextStep()" [disabled]="currentStep() === 1 && !selectedMood()" class="bg-gradient-to-r from-cyan-600 to-blue-600 text-white px-8 py-3 rounded-xl font-bold uppercase tracking-widest shadow-lg hover:shadow-cyan-500/20 hover:-translate-y-0.5 active:translate-y-0 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
+            {{ currentStep() === totalSteps ? t().wizFinish : t().wizNext }}
+            @if (currentStep() !== totalSteps) {
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+            }
+        </button>
+        </div>
+    }
+  </div>
+</div>

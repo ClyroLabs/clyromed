@@ -1,0 +1,365 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+/* @import "shadcn/tailwind.css"; - Removed to prevent build failure in Tailwind 4 if path is missing */
+
+@custom-variant dark (&:is(.dark *));
+
+/* ═══════════════════════════════════════════════════════
+   CLYRO MED v3.0 — DESIGN SYSTEM
+   Theme: Cyber Neural / Medical Intelligence
+   Primary: Cyan (#00F0FF) | Background: Deep Space
+   ═══════════════════════════════════════════════════════ */
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-sans);
+
+  /* Shadcn sidebar tokens */
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+
+  /* Chart tokens */
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+
+  /* Core tokens */
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+
+  /* Radius */
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* Custom Clyro Med tokens */
+  --color-cyan: var(--clyro-cyan);
+  --color-cyan-glow: var(--clyro-cyan-glow);
+  --color-neural: var(--clyro-neural);
+  --color-success: var(--clyro-success);
+  --color-warning: var(--clyro-warning);
+  --color-danger: var(--clyro-danger);
+}
+
+/* ─── Light Mode (rarely used - medical dashboards prefer dark) ─── */
+:root {
+  --background: oklch(0.985 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.7 0.15 195);
+  --primary-foreground: oklch(0.05 0.01 200);
+  --secondary: oklch(0.96 0.01 200);
+  --secondary-foreground: oklch(0.2 0.02 200);
+  --muted: oklch(0.96 0.005 200);
+  --muted-foreground: oklch(0.5 0.01 200);
+  --accent: oklch(0.94 0.02 195);
+  --accent-foreground: oklch(0.2 0.02 200);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.9 0.01 200);
+  --input: oklch(0.9 0.01 200);
+  --ring: oklch(0.7 0.15 195);
+  --chart-1: oklch(0.7 0.15 195);
+  --chart-2: oklch(0.65 0.2 160);
+  --chart-3: oklch(0.6 0.2 280);
+  --chart-4: oklch(0.7 0.18 50);
+  --chart-5: oklch(0.55 0.22 320);
+  --radius: 0.75rem;
+
+  /* Clyro custom */
+  --clyro-cyan: oklch(0.85 0.18 195);
+  --clyro-cyan-glow: oklch(0.85 0.18 195 / 40%);
+  --clyro-neural: oklch(0.5 0.2 265);
+  --clyro-success: oklch(0.72 0.2 155);
+  --clyro-warning: oklch(0.8 0.18 80);
+  --clyro-danger: oklch(0.65 0.25 25);
+
+  /* Sidebar */
+  --sidebar: oklch(0.98 0.005 200);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.7 0.15 195);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.94 0.02 195);
+  --sidebar-accent-foreground: oklch(0.2 0.02 200);
+  --sidebar-border: oklch(0.9 0.01 200);
+  --sidebar-ring: oklch(0.7 0.15 195);
+}
+
+/* ─── Dark Mode (PRIMARY - Cyber Neural Theme) ─── */
+.dark {
+  --background: #0A0F1A; /* Principal */
+  --foreground: #FFFFFF;
+  --card: #111827; /* Slightly lighter than background */
+  --card-foreground: #FFFFFF;
+  --popover: #111827;
+  --popover-foreground: #FFFFFF;
+  --primary: #00BFFF; /* Acento */
+  --primary-foreground: #0A0F1A;
+  --secondary: #1E90FF; /* Destaque */
+  --secondary-foreground: #FFFFFF;
+  --muted: #1F2937;
+  --muted-foreground: #74A5E8; /* Secundário */
+  --accent: #1E90FF;
+  --accent-foreground: #FFFFFF;
+  --destructive: #EF4444;
+  --border: #1F2937;
+  --input: #1F2937;
+  --ring: #00BFFF;
+  --chart-1: #00BFFF;
+  --chart-2: #1E90FF;
+  --chart-3: #74A5E8;
+  --chart-4: #3B82F6;
+  --chart-5: #60A5FA;
+  --radius: 0.75rem;
+
+  /* Clyro custom - NEON VARIANTS */
+  --clyro-cyan: #00BFFF;
+  --clyro-cyan-glow: rgba(0, 191, 255, 0.3);
+  --clyro-neural: #1E90FF;
+  --clyro-success: #10B981;
+  --clyro-warning: #F59E0B;
+  --clyro-danger: #EF4444;
+
+  /* Sidebar */
+  --sidebar: oklch(0.1 0.025 240);
+  --sidebar-foreground: oklch(0.95 0.01 200);
+  --sidebar-primary: oklch(0.82 0.18 195);
+  --sidebar-primary-foreground: oklch(0.08 0.02 240);
+  --sidebar-accent: oklch(0.18 0.035 235);
+  --sidebar-accent-foreground: oklch(0.92 0.01 200);
+  --sidebar-border: oklch(0.25 0.04 235);
+  --sidebar-ring: oklch(0.82 0.18 195);
+}
+
+/* ═══════════════════════════════════════
+   BASE STYLES
+   ═══════════════════════════════════════ */
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  html {
+    @apply font-sans scroll-smooth;
+  }
+
+  /* Force dark mode by default */
+  html {
+    color-scheme: dark;
+  }
+}
+
+/* ═══════════════════════════════════════
+   CLYRO MED UTILITY CLASSES
+   ═══════════════════════════════════════ */
+
+@layer utilities {
+  /* Glassmorphism panels */
+  .glass-panel {
+    @apply bg-card/60 backdrop-blur-xl border border-border/50 rounded-xl;
+    box-shadow:
+      0 0 30px oklch(0.82 0.18 195 / 5%),
+      inset 0 1px 0 oklch(1 0 0 / 5%);
+  }
+
+  .glass-panel-strong {
+    @apply bg-card/80 backdrop-blur-2xl border border-primary/20 rounded-xl;
+    box-shadow:
+      0 0 40px oklch(0.82 0.18 195 / 10%),
+      0 4px 30px oklch(0 0 0 / 30%),
+      inset 0 1px 0 oklch(1 0 0 / 8%);
+  }
+
+  /* Neon glow effects */
+  .neon-text {
+    text-shadow:
+      0 0 10px oklch(0.82 0.18 195 / 80%),
+      0 0 30px oklch(0.82 0.18 195 / 40%),
+      0 0 60px oklch(0.82 0.18 195 / 20%);
+  }
+
+  .neon-border {
+    box-shadow:
+      0 0 15px oklch(0.82 0.18 195 / 20%),
+      inset 0 0 15px oklch(0.82 0.18 195 / 5%);
+  }
+
+  .neon-glow {
+    box-shadow:
+      0 0 20px oklch(0.82 0.18 195 / 30%),
+      0 0 60px oklch(0.82 0.18 195 / 15%),
+      0 0 100px oklch(0.82 0.18 195 / 8%);
+  }
+
+  /* Themed Fluorescent Hover Effects */
+  .hover-neon-cyan:hover {
+    box-shadow: 0 0 25px rgba(0, 191, 255, 0.4), inset 0 0 10px rgba(0, 191, 255, 0.1);
+    border-color: rgba(0, 191, 255, 0.6) !important;
+    background-color: rgba(0, 191, 255, 0.1) !important;
+  }
+  
+  .hover-neon-violet:hover {
+    box-shadow: 0 0 25px rgba(167, 139, 250, 0.4), inset 0 0 10px rgba(167, 139, 250, 0.1);
+    border-color: rgba(167, 139, 250, 0.6) !important;
+    background-color: rgba(167, 139, 250, 0.1) !important;
+  }
+
+  .hover-neon-amber:hover {
+    box-shadow: 0 0 25px rgba(245, 158, 11, 0.4), inset 0 0 10px rgba(245, 158, 11, 0.1);
+    border-color: rgba(245, 158, 11, 0.6) !important;
+    background-color: rgba(245, 158, 11, 0.1) !important;
+  }
+
+  .hover-neon-emerald:hover {
+    box-shadow: 0 0 25px rgba(16, 185, 129, 0.4), inset 0 0 10px rgba(16, 185, 129, 0.1);
+    border-color: rgba(16, 185, 129, 0.6) !important;
+    background-color: rgba(16, 185, 129, 0.1) !important;
+  }
+
+  .hover-neon-red:hover {
+    box-shadow: 0 0 25px rgba(239, 68, 68, 0.4), inset 0 0 10px rgba(239, 68, 68, 0.1);
+    border-color: rgba(239, 68, 68, 0.6) !important;
+    background-color: rgba(239, 68, 68, 0.1) !important;
+  }
+
+  .hover-neon-rose:hover {
+    box-shadow: 0 0 25px rgba(244, 63, 94, 0.4), inset 0 0 10px rgba(244, 63, 94, 0.1);
+    border-color: rgba(244, 63, 94, 0.6) !important;
+    background-color: rgba(244, 63, 94, 0.1) !important;
+  }
+
+  /* Neural background pattern - inspired by Logo 4 */
+  .neural-bg {
+    background-color: #0A0F1A;
+    background-image:
+      radial-gradient(circle at 50% 50%, rgba(30, 144, 255, 0.15) 0%, transparent 60%),
+      url("data:image/svg+xml,%3Csvg width='120' height='120' xmlns='http://www.w3.org/2000/svg'%3E%3Cstyle%3E.pulse%7Banimation:p 4s infinite ease-in-out%7D@keyframes p%7B0%25,100%25%7Bopacity:.2%7D50%25%7Bopacity:.8%7D%7D%3C/style%3E%3Ccircle cx='20' cy='20' r='3' fill='%231E90FF' class='pulse'/%3E%3Ccircle cx='60' cy='80' r='4' fill='%2300BFFF' class='pulse' style='animation-delay:1s'/%3E%3Ccircle cx='100' cy='40' r='2' fill='%2374A5E8' class='pulse' style='animation-delay:2s'/%3E%3Ccircle cx='40' cy='100' r='2.5' fill='%231E90FF' class='pulse' style='animation-delay:3s'/%3E%3Ccircle cx='80' cy='10' r='3' fill='%2300BFFF' class='pulse' style='animation-delay:1.5s'/%3E%3Cpath d='M20 20 L60 80 L100 40 L80 10 L20 20' stroke='%2300BFFF' stroke-width='1' stroke-opacity='0.25' fill='none'/%3E%3Cpath d='M20 20 L40 100 L60 80' stroke='%231E90FF' stroke-width='1.5' stroke-opacity='0.2' fill='none'/%3E%3Cpath d='M100 40 L40 100' stroke='%2374A5E8' stroke-width='0.5' stroke-opacity='0.3' fill='none'/%3E%3C/svg%3E");
+    background-size: 100% 100%, 120px 120px;
+    background-position: center;
+    animation: bg-float 20s infinite linear;
+  }
+
+  @keyframes bg-float {
+    from { background-position: center, 0 0; }
+    to { background-position: center, 120px 120px; }
+  }
+
+  /* Medical status indicators */
+  .status-healthy {
+    @apply bg-success/20 text-success border-success/30;
+  }
+  .status-warning {
+    @apply bg-warning/20 text-warning border-warning/30;
+  }
+  .status-critical {
+    @apply bg-danger/20 text-danger border-danger/30;
+  }
+
+  /* Scan line animation (biometrics) */
+  .scan-line {
+    background: linear-gradient(
+      to bottom,
+      transparent,
+      oklch(0.82 0.18 195 / 40%),
+      transparent
+    );
+    animation: scan 2s ease-in-out infinite;
+  }
+
+  /* Pulse ring (for active indicators) */
+  .pulse-ring {
+    animation: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+
+  /* Grid pattern overlay */
+  .grid-overlay {
+    background-image:
+      linear-gradient(oklch(0.82 0.18 195 / 3%) 1px, transparent 1px),
+      linear-gradient(90deg, oklch(0.82 0.18 195 / 3%) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+}
+
+/* ═══════════════════════════════════════
+   ANIMATIONS
+   ═══════════════════════════════════════ */
+
+@keyframes scan {
+  0%, 100% { transform: translateY(-100%); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  50% { transform: translateY(400%); }
+}
+
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 oklch(0.82 0.18 195 / 40%); }
+  70% { box-shadow: 0 0 0 10px oklch(0.82 0.18 195 / 0%); }
+  100% { box-shadow: 0 0 0 0 oklch(0.82 0.18 195 / 0%); }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+}
+
+@keyframes gradient-shift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes data-flow {
+  0% { transform: translateX(-100%); opacity: 0; }
+  50% { opacity: 1; }
+  100% { transform: translateX(100%); opacity: 0; }
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: oklch(0.82 0.18 195 / 30%);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: oklch(0.82 0.18 195 / 50%);
+}

@@ -1,0 +1,190 @@
+<div class="glass-panel p-8 rounded-[2rem] animate-fade-in relative overflow-hidden group">
+
+  <!-- Subtle inner gradient glow -->
+  <div
+    class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-cyan-500 to-transparent opacity-50">
+  </div>
+
+  <!-- Language Selector: Moved to dedicated toolbar relative row to avoid overlap -->
+  <div class="flex justify-end mb-2">
+    <div class="flex bg-[#02040A]/60 rounded-full p-1 border border-cyan-500/20 backdrop-blur-sm z-20">
+      <button (click)="changeLang('pt')"
+        [class]="currentLang() === 'pt' ? 'bg-cyan-500 text-[#02040A] shadow-[0_0_10px_rgba(0,240,255,0.5)]' : 'text-cyan-500/50 hover:text-cyan-400'"
+        class="px-3 py-1 text-[10px] font-bold rounded-full transition-all duration-300 uppercase tracking-wide">
+        PT
+      </button>
+      <button (click)="changeLang('en')"
+        [class]="currentLang() === 'en' ? 'bg-cyan-500 text-[#02040A] shadow-[0_0_10px_rgba(0,240,255,0.5)]' : 'text-cyan-500/50 hover:text-cyan-400'"
+        class="px-3 py-1 text-[10px] font-bold rounded-full transition-all duration-300 uppercase tracking-wide">
+        EN
+      </button>
+      <button (click)="changeLang('es')"
+        [class]="currentLang() === 'es' ? 'bg-cyan-500 text-[#02040A] shadow-[0_0_10px_rgba(0,240,255,0.5)]' : 'text-cyan-500/50 hover:text-cyan-400'"
+        class="px-3 py-1 text-[10px] font-bold rounded-full transition-all duration-300 uppercase tracking-wide">
+        ES
+      </button>
+    </div>
+  </div>
+
+  <!-- Fixed Header -->
+  <div class="text-center mb-8 relative z-10">
+    <h2 class="text-2xl font-bold text-white tracking-wide">
+      Bem vindo ao Clyro Med
+    </h2>
+    <div class="h-1 w-12 bg-gradient-to-r from-transparent via-cyan-500 to-transparent mx-auto mt-2 opacity-50"></div>
+  </div>
+
+  <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="space-y-6">
+
+    <!-- Email -->
+    <div class="space-y-2 group/input">
+      <label class="text-xs font-semibold text-cyan-400/80 ml-1 tracking-wider uppercase flex items-center gap-2">
+        <div class="w-1 h-1 bg-cyan-400 rounded-full shadow-[0_0_5px_#00F0FF]"></div>
+        {{ t().emailLabel }}
+      </label>
+      <input type="email" formControlName="email"
+        class="w-full h-12 px-4 rounded-xl glass-input placeholder-cyan-900/40 transition-all duration-300 font-medium"
+        [class.border-red-500-50]="hasError('email')" [class.focus:!border-red-500]="hasError('email')"
+        [class.opacity-50]="activeSocialProvider()" [placeholder]="t().emailPlaceholder">
+      @if (hasError('email')) {
+      <span class="text-xs text-red-400 ml-1 block animate-pulse font-medium">{{ t().errorEmail }}</span>
+      }
+    </div>
+
+    <!-- Password -->
+    <div class="space-y-2 group/input">
+      <div class="flex justify-between items-center ml-1">
+        <label class="text-xs font-semibold text-cyan-400/80 tracking-wider uppercase flex items-center gap-2">
+          <div class="w-1 h-1 bg-cyan-400 rounded-full shadow-[0_0_5px_#00F0FF]"></div>
+          {{ t().passwordLabel }}
+        </label>
+        <button type="button" class="text-xs text-cyan-300 hover:text-cyan-100 font-medium transition-colors">{{
+          t().forgotPassword }}</button>
+      </div>
+      <input type="password" formControlName="password"
+        class="w-full h-12 px-4 rounded-xl glass-input placeholder-cyan-900/40 transition-all duration-300 font-medium"
+        [class.border-red-500-50]="hasError('password')" [class.focus:!border-red-500]="hasError('password')"
+        [class.opacity-50]="activeSocialProvider()" [placeholder]="t().passwordPlaceholder">
+      @if (hasError('password')) {
+      <span class="text-xs text-red-400 ml-1 block animate-pulse font-medium">{{ t().errorPassword }}</span>
+      }
+    </div>
+
+    <!-- Main Button -->
+    <button type="submit" [disabled]="isLoading() || activeSocialProvider()"
+      class="neon-button w-full h-14 rounded-xl text-white font-bold tracking-wider shadow-lg hover:shadow-cyan-500/20 active:scale-[0.98] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-4">
+      @if (isLoading()) {
+      <svg class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+        <path class="opacity-75" fill="currentColor"
+          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+        </path>
+      </svg>
+      <span>{{ t().signingIn }}</span>
+      } @else {
+      <span>{{ t().signIn }}</span>
+      }
+    </button>
+  </form>
+
+  <!-- Divider -->
+  <div class="relative my-8">
+    <div class="absolute inset-0 flex items-center">
+      <div class="w-full border-t border-cyan-500/10"></div>
+    </div>
+    <div class="relative flex justify-center text-[10px] uppercase font-bold tracking-widest">
+      <span class="bg-[#030912] px-3 text-cyan-600 rounded-full border border-cyan-500/10">{{ t().orContinue }}</span>
+    </div>
+  </div>
+
+  <!-- Social Buttons -->
+  <div class="grid grid-cols-2 gap-4">
+    <!-- Google -->
+    <button (click)="onSocialLogin('google')" [disabled]="isLoading() || activeSocialProvider()"
+      class="h-12 rounded-xl glass-input border-cyan-500/20 hover:bg-cyan-500/10 hover:border-cyan-500/50 flex items-center justify-center gap-2 transition-all duration-300 disabled:opacity-50 relative overflow-hidden group/btn">
+      <div
+        class="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent -translate-x-full group-hover/btn:translate-x-full transition-transform duration-700">
+      </div>
+
+      @if (activeSocialProvider() === 'google') {
+      <svg class="animate-spin h-5 w-5 text-white absolute" xmlns="http://www.w3.org/2000/svg" fill="none"
+        viewBox="0 0 24 24">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+        <path class="opacity-75" fill="currentColor"
+          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+        </path>
+      </svg>
+      } @else {
+      <svg class="w-5 h-5 transition-transform group-hover/btn:scale-110" viewBox="0 0 24 24" fill="currentColor">
+        <path
+          d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+          fill="#4285F4" />
+        <path
+          d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+          fill="#34A853" />
+        <path
+          d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+          fill="#FBBC05" />
+        <path
+          d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+          fill="#EA4335" />
+      </svg>
+      <span class="text-sm font-medium text-gray-200 group-hover/btn:text-white">{{ t().continueWithGoogle }}</span>
+      }
+    </button>
+
+    <!-- Facebook -->
+    <button (click)="onSocialLogin('facebook')" [disabled]="isLoading() || activeSocialProvider()"
+      class="h-12 rounded-xl glass-input border-cyan-500/20 hover:bg-cyan-500/10 hover:border-cyan-500/50 flex items-center justify-center gap-2 transition-all duration-300 disabled:opacity-50 relative overflow-hidden group/btn">
+      <div
+        class="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent -translate-x-full group-hover/btn:translate-x-full transition-transform duration-700">
+      </div>
+
+      @if (activeSocialProvider() === 'facebook') {
+      <svg class="animate-spin h-5 w-5 text-white absolute" xmlns="http://www.w3.org/2000/svg" fill="none"
+        viewBox="0 0 24 24">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+        <path class="opacity-75" fill="currentColor"
+          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+        </path>
+      </svg>
+      } @else {
+      <svg class="w-5 h-5 text-blue-500 transition-transform group-hover/btn:scale-110" fill="currentColor"
+        viewBox="0 0 24 24">
+        <path
+          d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
+      </svg>
+      <span class="text-sm font-medium text-gray-200 group-hover/btn:text-white">{{ t().continueWithFacebook }}</span>
+      }
+    </button>
+  </div>
+
+  <div class="mt-8 text-center">
+    <p class="text-sm text-cyan-200/50 mb-6">
+      {{ t().noAccount }}
+      <button (click)="registerRequested.emit()"
+        class="text-cyan-400 hover:text-cyan-300 font-bold ml-1 transition-colors hover:underline decoration-cyan-400/30 underline-offset-4">{{
+        t().register }}</button>
+    </p>
+
+    <!-- Admin Button Styled -->
+    <div class="pt-4 border-t border-white/5 flex justify-center">
+      <button (click)="adminRequested.emit()"
+        class="group relative px-6 py-2.5 rounded-lg bg-[#02040A] border border-white/10 hover:border-cyan-500/30 transition-all duration-300 hover:shadow-[0_0_15px_rgba(0,240,255,0.1)] active:scale-95">
+        <div class="flex items-center gap-2">
+          <span class="text-cyan-500/50 font-mono text-[10px] group-hover:text-cyan-400 transition-colors">>_</span>
+          <span
+            class="text-[10px] text-gray-400 group-hover:text-cyan-100 transition-colors uppercase tracking-[0.2em] font-mono font-bold">{{
+            t().adminDemoBtn }}</span>
+        </div>
+        <!-- Corner Accents -->
+        <div
+          class="absolute top-0 left-0 w-1.5 h-1.5 border-t border-l border-white/20 rounded-tl-sm group-hover:border-cyan-500/50 transition-colors">
+        </div>
+        <div
+          class="absolute bottom-0 right-0 w-1.5 h-1.5 border-b border-r border-white/20 rounded-br-sm group-hover:border-cyan-500/50 transition-colors">
+        </div>
+      </button>
+    </div>
+  </div>
+</div>

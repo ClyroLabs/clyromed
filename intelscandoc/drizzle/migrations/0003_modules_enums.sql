@@ -1,0 +1,11 @@
+ALTER TYPE public.process_type ADD VALUE IF NOT EXISTS 'registro_imoveis';
+ALTER TYPE public.process_type ADD VALUE IF NOT EXISTS 'documentos_empresariais';
+ALTER TYPE public.process_type ADD VALUE IF NOT EXISTS 'kyc_cadastro';
+ALTER TYPE public.process_type ADD VALUE IF NOT EXISTS 'credito_imobiliario';
+ALTER TYPE public.process_type ADD VALUE IF NOT EXISTS 'contrato_aditivo';
+ALTER TYPE public.process_type ADD VALUE IF NOT EXISTS 'admissao';
+ALTER TYPE public.process_type ADD VALUE IF NOT EXISTS 'cadastro_restaurante';
+ALTER TYPE public.app_role ADD VALUE IF NOT EXISTS 'gestor_empresa';
+ALTER TYPE public.app_role ADD VALUE IF NOT EXISTS 'operador_empresa';
+ALTER TYPE public.app_role ADD VALUE IF NOT EXISTS 'cliente_pf';
+ALTER TYPE public.app_role ADD VALUE IF NOT EXISTS 'cliente_pj';

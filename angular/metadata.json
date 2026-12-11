@@ -1,0 +1,8 @@
+{
+  "name": "Clyro Med Beta",
+  "description": "Premium healthcare authentication portal featuring glassmorphism design, role-based registration, and dynamic forms.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}

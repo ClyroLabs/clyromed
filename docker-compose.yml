@@ -1,0 +1,35 @@
+version: '3.8'
+
+services:
+  # -------------------------
+  # BACKEND: FastAPI + VibeShield
+  # -------------------------
+  backend:
+    build:
+      context: ./backend-v3
+      dockerfile: Dockerfile
+    container_name: clyro_backend
+    ports:
+      - "8000:8000"
+    environment:
+      - ENVIRONMENT=production
+    # If you have an .env file inside backend-v3, you can mount it:
+    # env_file:
+    #   - ./backend-v3/.env
+    restart: always
+
+  # -------------------------
+  # FRONTEND: Next.js + React
+  # -------------------------
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: clyro_frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8000
+    depends_on:
+      - backend
+    restart: always

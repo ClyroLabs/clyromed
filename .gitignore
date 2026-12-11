@@ -1,0 +1,67 @@
+# ─── Clyro Med unificada — .gitignore (Etapa 2) ───
+# Regra de ouro: nenhum segredo entra neste repositório.
+# .env.example (modelos, sem valores reais) SÃO commitados;
+# .env / .env.local NUNCA são commitados. Ver SEGREDOS.md.
+
+# Segredos e ambiente local
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Dependências
+node_modules/
+.pnp
+.pnp.*
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Build / artefatos
+dist/
+dist-ssr/
+build/
+out/
+/.next/
+/out/
+.nuxt/
+.output/
+.vinxi/
+.nitro/
+.tanstack/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Caches e vínculo local com plataformas
+.angular/
+.vercel/
+.lovable/
+.wrangler/
+.dev.vars
+
+# Editores e SO
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+*.pem
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
