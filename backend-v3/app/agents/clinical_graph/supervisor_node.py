@@ -55,15 +55,22 @@ workflow.add_edge("fallback", END)
 # 5. Compile Graph
 clinical_app = workflow.compile()
 
-async def run_clinical_workflow(patient_id: str, session_id: str) -> Dict[str, Any]:
+async def run_clinical_workflow(
+    patient_id: str, session_id: str, vital_signs: Dict[str, Any] | None = None
+) -> Dict[str, Any]:
     """
     Interface de entrada do Supervisor Node.
     Aciona o motor LangGraph completo.
+
+    `vital_signs` (opcional): vitais medidos informados pelo chamador
+    (wearable/manual). Sem eles, o nó multimodal usa a simulação
+    explícita de rPPG (source "rPPG_SIMULADO").
     """
     initial_state = ClinicalState(
         patient_id=patient_id,
         session_id=session_id,
         vital_signs={},
+        vital_signs_input=vital_signs or {},
         facial_aus=[],
         risk_score=0.0,
         clinical_rationale="",

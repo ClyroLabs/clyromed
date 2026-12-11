@@ -35,3 +35,8 @@ class ClinicalState(TypedDict):
     # `abstained` indica que a saída deve ir para revisão humana.
     guard_flags: NotRequired[List[str]]
     abstained: NotRequired[bool]
+
+    # Etapa 5 (A6): vitais medidos informados pelo chamador
+    # (wearable/manual); quando presentes, o nó multimodal usa estes
+    # valores em vez da simulação explícita de rPPG.
+    vital_signs_input: NotRequired[Dict[str, Any]]

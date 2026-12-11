@@ -316,13 +316,17 @@
       </div>
       }
 
+      @if (verificationStatus() === 'captured') {
+      <p class="text-cyan-300 font-medium mb-6">Foto pronta — a verificação biométrica acontece ao concluir o cadastro.</p>
+      }
+
       @if (verificationStatus() === 'success') {
       <p class="text-green-400 font-bold mb-6">{{ t().bioSuccess || '✓ Identidade Verificada' }}</p>
       }
 
       @if (verificationStatus() === 'error') {
       <div class="mb-6">
-        <p class="text-red-400 font-medium mb-3">{{ t().bioError || 'Não foi possível verificar. Tente novamente.' }}
+        <p class="text-red-400 font-medium mb-3">{{ livenessError() || t().bioError || 'Não foi possível verificar. Tente novamente.' }}
         </p>
         <button (click)="retakePhoto()" class="text-cyan-400 text-sm font-bold hover:underline">
           {{ t().bioRetake || 'Tirar outra foto' }}

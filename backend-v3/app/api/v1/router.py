@@ -4,9 +4,16 @@ Aggregates all endpoint modules.
 """
 from fastapi import APIRouter
 
-from app.api.v1.endpoints import biometrics, diagnostics, quantum, health, data_portal, compliance, appointments, auth
+from app.api.v1.endpoints import ai, biometrics, diagnostics, quantum, health, data_portal, compliance, appointments, auth, storage
 
 api_router = APIRouter()
+
+# Proxy de IA (Etapa 5, A7): Gemini só via backend, com JWT + guardrails.
+api_router.include_router(
+    ai.router,
+    prefix="/ai",
+    tags=["AI Proxy"],
+)
 
 api_router.include_router(
     biometrics.router,
@@ -54,6 +61,12 @@ api_router.include_router(
     auth.router,
     prefix="/auth",
     tags=["Auth"],
+)
+
+api_router.include_router(
+    storage.router,
+    prefix="/storage",
+    tags=["Storage"],
 )
 
 from app.security.vibeshield import commander

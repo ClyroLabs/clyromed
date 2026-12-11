@@ -1,15 +1,24 @@
 """
-Clyro Med v3.0 — endpoints de diagnóstico preditivo (Etapa 3).
+Clyro Med v3.0 — endpoints de diagnóstico preditivo (Etapa 5, A5/A7/A8).
 
-Montado em /api/v1/diagnostics. Liga o PredictiveService e o grafo
-clínico LangGraph.
+Montado em /api/v1/diagnostics. Liga o PredictiveService (modelo
+determinístico por regras — NÃO é XGBoost; ver predictive_service) e
+o grafo clínico LangGraph.
 
-HONESTIDADE SOBRE MOCK: os scores do XGBoost são aleatórios
-(PredictiveService.extract_features/predict_risk — sem modelo treinado)
-e os vitais do workflow vêm do MockRPPGEngine. A interpretação por
-Gemini é REAL quando GEMINI_API_KEY está configurada (e simulada quando
-não está). Toda resposta carrega "mock": true enquanto os números
-forem simulados. Nada aqui é diagnóstico clínico validado.
+- POST /predict: scores determinísticos por especialidade + persistência
+  em model_predictions (best-effort). Sem "mock": true.
+- POST /report: relatório completo (regras + interpretação Gemini com
+  guardrails e abstenção por confiança) persistido em
+  predictive_reports + model_predictions. Abstenção ou DLP abre revisão
+  humana (Etapa 4, M4).
+- POST /workflow/run: grafo clínico; aceita `vital_signs` medidos
+  (wearable/manual) — sem eles, os vitais são a simulação explícita
+  de rPPG (source "rPPG_SIMULADO", nunca medição real).
+- POST /reviews/escalate (ADMIN): disparo manual do
+  escalate_overdue_auto. O agendamento automático é um Cron Job do
+  host (Render — ver backend-v3/scripts/escalate_overdue.py e
+  render.yaml); NÃO há scheduler dentro do processo da API (A8).
+- PATCH /reviews/{id}/resolve (DOCTOR/ADMIN da área): como na Etapa 4.
 """
 import logging
 
@@ -43,6 +52,15 @@ class ReportRequest(BaseModel):
 class WorkflowRequest(BaseModel):
     patient_id: str
     session_id: str
+    vital_signs: dict | None = Field(default=None, description="Vitais medidos (wearable/manual). Sem eles, usa a simulação explícita de rPPG.")
+
+
+def _require_self_or_admin(target_user_id: str, current_user: dict) -> None:
+    if target_user_id != current_user.get("user_id") and current_user.get("role") != "ADMIN":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Predição só para o próprio usuário ou ADMIN.",
+        )
 
 
 @router.post("/predict")
@@ -51,22 +69,25 @@ async def predict_risk(
     service=Depends(get_predictive_service),
     current_user: dict = Depends(get_current_user),
 ):
-    """Predição de risco por especialidade — MOCK (scores aleatórios).
+    """Predição de risco por especialidade — modelo determinístico por regras.
 
-    Pipeline real (features → XGBoost → SHAP) não existe: não há modelo
-    treinado nem `xgboost` no requirements.txt. O endpoint existe para
-    o frontend testar o contrato; os números NÃO têm valor clínico.
+    `model_kind: "deterministic_rules"` — não é XGBoost treinado. A
+    mesma entrada sempre produz a mesma saída; as contribuições são as
+    usadas no cálculo, não valores aleatórios.
     """
+    _require_self_or_admin(payload.user_id, current_user)
     features = await service.extract_features(payload.symptoms, payload.biomarkers, payload.checkin_data)
     risk_data = await service.predict_risk(features)
+    # Persistência em model_predictions (best-effort).
+    await service.persist_prediction(payload.user_id, risk_data)
     return {
         "user_id": payload.user_id,
         "model_version": service.model_version,
+        "model_kind": "deterministic_rules",
         "scores": risk_data["scores"],
         "overall_risk": risk_data["overall_risk"],
         "shap": risk_data["shap"],
-        "mock": True,
-        "note": "Scores simulados — sem modelo XGBoost treinado (Etapa 5).",
+        "note": "Modelo determinístico por regras (Etapa 5, A5) — não é XGBoost treinado nem diagnóstico clínico validado.",
     }
 
 
@@ -76,17 +97,18 @@ async def generate_report(
     service=Depends(get_predictive_service),
     current_user: dict = Depends(get_current_user),
 ):
-    """Relatório clínico: predição (mock) + interpretação Gemini.
+    """Relatório clínico: predição (regras) + interpretação Gemini.
 
     `gemini_configured` diz se a interpretação veio do Gemini real ou
-    da resposta simulada do serviço (sem GEMINI_API_KEY).
+    da interpretação determinística por regras (sem GEMINI_API_KEY).
     """
+    _require_self_or_admin(payload.user_id, current_user)
     features = await service.extract_features(payload.symptoms, [], {})
     risk_data = await service.predict_risk(features)
     report = await service.generate_clinical_report(payload.user_id, payload.symptoms, risk_data)
-    report["mock"] = True
+    saved = await service.persist_report(report)
+    report["predictive_report_id"] = saved.get("id") if saved else None
     report["gemini_configured"] = bool(get_settings().gemini_api_key)
-    report["note"] = "Scores simulados; interpretação Gemini real somente com GEMINI_API_KEY."
     # Etapa 4 (M4): abstenção ou DLP abre revisão humana (best-effort).
     flags = report.get("guard_flags", [])
     dlp_hit = any(flag.startswith("dlp:") for flag in flags)
@@ -100,8 +122,6 @@ async def generate_report(
                 f"flags {','.join(flags) or '-'}; "
                 f"ai_runs correlation_id={report.get('guard_correlation_id')}."
             ),
-            # patient_uuid = users.id do paciente (handle_new_user cria
-            # patients.patient_uuid = NEW.id); é o FK de human_reviews.
             patient_uuid=payload.user_id,
             created_by=current_user.get("user_id"),
         )
@@ -159,8 +179,10 @@ async def escalate_reviews(
 ):
     """Dispara manualmente o `escalate_overdue_auto()` (trilha `auto` vencida → humano).
 
-    Sem scheduler nesta etapa; o acionamento é manual (ADMIN) até a
-    Etapa 5 decidir o agendamento.
+    Agendamento automático (Etapa 5, A8): Cron Job do host (Render —
+    ver render.yaml e backend-v3/scripts/escalate_overdue.py), que
+    chama o mesmo RPC e registra em audit_log a cada disparo. Não há
+    scheduler dentro do processo da API.
     """
     count = escalate_overdue()
     return {"escalated": count}
@@ -173,15 +195,23 @@ async def run_workflow(
 ):
     """Executa o grafo clínico LangGraph (multimodal → reasoning → critic).
 
-    O grafo em si é REAL (LangGraph compilado); os vitais de entrada são
-    MOCK (MockRPPGEngine) e o reasoning usa Gemini quando configurado,
-    com fallback por regras. O resultado NÃO é diagnóstico.
+    O grafo em si é REAL (LangGraph compilado). Com `vital_signs`
+    informados, usa os vitais medidos; sem eles, usa a simulação
+    explícita de rPPG (`vitals_source: "rPPG_SIMULADO"`). O reasoning
+    usa Gemini quando configurado, com fallback por regras. O
+    resultado NÃO é diagnóstico.
     """
-    final_state = await run_clinical_workflow(payload.patient_id, payload.session_id)
+    _require_self_or_admin(payload.patient_id, current_user)
+    final_state = await run_clinical_workflow(
+        payload.patient_id, payload.session_id, vital_signs=payload.vital_signs
+    )
+    vitals = final_state.get("vital_signs") or {}
+    simulated = vitals.get("source") == "rPPG_SIMULADO"
     return {
         "patient_id": final_state.get("patient_id"),
         "session_id": final_state.get("session_id"),
-        "vital_signs": final_state.get("vital_signs"),
+        "vital_signs": vitals,
+        "vitals_source": vitals.get("source"),
         "risk_score": final_state.get("risk_score"),
         "clinical_rationale": final_state.get("clinical_rationale"),
         "recommended_interventions": final_state.get("recommended_interventions"),
@@ -189,6 +219,9 @@ async def run_workflow(
         "critic_feedback": final_state.get("critic_feedback"),
         "guard_flags": final_state.get("guard_flags", []),
         "abstained": final_state.get("abstained", False),
-        "mock": True,
-        "note": "Vitais simulados (MockRPPGEngine). Resultado consultivo, nunca diagnóstico.",
+        "note": (
+            "Vitais SIMULADOS (rPPG_SIMULADO) — não são medição real. Envie vital_signs medidos para usar dados reais."
+            if simulated
+            else "Vitais medidos informados pelo chamador."
+        ),
     }

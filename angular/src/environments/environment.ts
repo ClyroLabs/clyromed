@@ -8,8 +8,10 @@ export const environment = {
   production: false,
   supabaseUrl: (import.meta as unknown as { env: Record<string, string | undefined> }).env['NG_APP_SUPABASE_URL'] ?? '',
   supabaseKey: (import.meta as unknown as { env: Record<string, string | undefined> }).env['NG_APP_SUPABASE_ANON_KEY'] ?? '',
-  // Etapa 3: a chave do Gemini também vem de variável de build (NG_APP_*).
-  // ATENÇÃO: ela vai para o bundle do navegador — o caminho correto é um
-  // proxy no backend (Etapa 5). Ver gemini.service.ts.
-  geminiApiKey: (import.meta as unknown as { env: Record<string, string | undefined> }).env['NG_APP_GEMINI_API_KEY'] ?? '',
+  // Etapa 5 (C4): a chave do Gemini NÃO vai mais para o bundle — as
+  // análises de IA passam pelo proxy autenticado do FastAPI
+  // (`POST /ai/analyze-document`, `POST /ai/triage`). Ver gemini.service.ts.
+  // Etapa 5 (B2/B3): base da API FastAPI (sem segredo — o JWT da
+  // sessão Supabase vai no header Authorization de cada chamada).
+  apiUrl: (import.meta as unknown as { env: Record<string, string | undefined> }).env['NG_APP_API_URL'] ?? 'http://localhost:8000/api/v1',
 };

@@ -32,6 +32,7 @@ shap>=0.46.0
 python-jose[cryptography]>=3.4.0
 passlib[bcrypt]>=1.7.4
 python-multipart>=0.0.18
+webauthn>=2.0.0  # passkeys (Etapa 5, B5)
 
 # Utils
 python-dotenv>=1.0.1

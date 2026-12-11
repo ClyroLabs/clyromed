@@ -4,10 +4,13 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators, FormGroup } from '@angular/forms';
 import { LanguageService } from '../../services/language.service';
 import { AuthService } from '../../services/auth.service';
+import { environment } from '../../environments/environment';
 
 // Updated to match SQL Enum requirements
 type UserRole = 'patient' | 'doctor';
-type VerificationStatus = 'pending' | 'scanning' | 'success' | 'error';
+// 'captured' = foto pronta, aguardando a verificação real no submit
+// (a API exige JWT, que só existe depois do signUp).
+type VerificationStatus = 'pending' | 'scanning' | 'captured' | 'success' | 'error';
 
 @Component({
   selector: 'app-register',
@@ -33,6 +36,8 @@ export class RegisterComponent {
 
   // Biometric Verification State
   capturedPhoto = signal<string | null>(null);
+  capturedBlob = signal<Blob | null>(null);
+  livenessError = signal<string | null>(null);
   showCamera = signal(false);
   verificationStatus = signal<VerificationStatus>('pending');
   cameraStream: MediaStream | null = null;
@@ -164,48 +169,129 @@ export class RegisterComponent {
     }
   }
 
-  // Biometric Verification (Mock)
+  // Verificação biométrica REAL (Etapa 5, B3) — sem mock.
+  // A foto é apenas capturada aqui: a verificação exige JWT, que só
+  // existe depois do signUp, por isso liveness + enroll acontecem
+  // no onSubmit, com o token da sessão recém-criada. Falha de
+  // liveness NÃO marca biometric_verified (fica false) e não há
+  // fallback silencioso para "sucesso".
   runBiometricVerification() {
     this.verificationStatus.set('scanning');
+    this.livenessError.set(null);
+    const photo = this.capturedPhoto();
+    if (!photo) {
+      this.verificationStatus.set('error');
+      return;
+    }
+    // Converte o dataURL (só para preview) em Blob para o upload.
+    fetch(photo)
+      .then((res) => res.blob())
+      .then((blob) => {
+        this.capturedBlob.set(blob);
+        this.verificationStatus.set('captured');
+      })
+      .catch(() => this.verificationStatus.set('error'));
+  }
 
-    // Simulate AI facial recognition analysis
-    setTimeout(() => {
-      // 95% success rate simulation
-      const success = Math.random() > 0.05;
-      this.verificationStatus.set(success ? 'success' : 'error');
-    }, 3000);
+  /** Chama liveness e, se aprovada, enroll — com o JWT da sessão. */
+  private async verifyBiometricsWithApi(): Promise<boolean> {
+    const blob = this.capturedBlob();
+    if (!blob) return false;
+    const token = await this.authService.getAccessToken();
+    const form = new FormData();
+    form.append('image', blob, 'selfie.jpg');
+    const livenessRes = await fetch(`${environment.apiUrl}/biometrics/liveness`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: form,
+    });
+    const livenessBody = await livenessRes.json().catch(() => ({}));
+    if (!livenessRes.ok || !livenessBody.liveness_verified) {
+      this.livenessError.set(
+        typeof livenessBody.detail === 'string'
+          ? livenessBody.detail
+          : 'Liveness reprovada. Tente novamente com boa iluminação, de frente para a câmera.'
+      );
+      this.verificationStatus.set('error');
+      return false;
+    }
+    // Liveness aprovada: enroll grava o embedding e marca
+    // biometric_verified=true no backend.
+    const enrollForm = new FormData();
+    enrollForm.append('image', blob, 'selfie.jpg');
+    const userId = await this.authService.getCurrentUserId();
+    if (userId) enrollForm.append('user_id', userId);
+    const enrollRes = await fetch(`${environment.apiUrl}/biometrics/enroll`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: enrollForm,
+    });
+    if (!enrollRes.ok) {
+      const body = await enrollRes.json().catch(() => ({}));
+      this.livenessError.set(
+        typeof body.detail === 'string' ? body.detail : 'Falha ao registrar a biometria.'
+      );
+      this.verificationStatus.set('error');
+      return false;
+    }
+    this.verificationStatus.set('success');
+    return true;
   }
 
   retakePhoto() {
     this.capturedPhoto.set(null);
+    this.capturedBlob.set(null);
+    this.livenessError.set(null);
     this.verificationStatus.set('pending');
   }
 
-  // Final Submit
+  // Final Submit — cria a conta e só então verifica a biometria
+  // de verdade (liveness + enroll via API). Se a liveness falhar,
+  // a conta existe mas biometric_verified permanece false e o
+  // usuário é avisado para tentar de novo depois — sem fingir
+  // verificação.
   onSubmit() {
     if (this.canSubmit) {
       this.isLoading.set(true);
+      this.verificationStatus.set('scanning');
 
       const payload = {
         role: this.selectedRole(),
         ...this.form.value,
-        photo: this.capturedPhoto(),
-        // Metadata is implicit in the top level fields now for the API
+        // A foto NÃO vai no payload: base64 não é persistido
+        // (Etapa 4) — a selfie vai para a API como arquivo.
       };
 
-      console.log('Registering with payload:', payload);
-
-      console.log('Registering with payload:', payload);
-
       this.authService.signUp(payload).subscribe({
-        next: (response) => {
-          this.isLoading.set(false);
-          alert('Registration successful! Please check your email.');
-          this.loginRequested.emit();
+        next: async () => {
+          try {
+            const verified = await this.verifyBiometricsWithApi();
+            this.isLoading.set(false);
+            if (verified) {
+              alert('Registration successful! Please check your email.');
+            } else {
+              alert(
+                'Conta criada, mas a verificação biométrica não foi concluída. ' +
+                'Você poderá tentar novamente na página de biometria.'
+              );
+            }
+            this.loginRequested.emit();
+          } catch (err) {
+            console.error('Biometrics verification error', err);
+            this.isLoading.set(false);
+            this.verificationStatus.set('error');
+            this.livenessError.set('Não foi possível verificar a biometria agora. Tente novamente depois.');
+            alert(
+              'Conta criada, mas a verificação biométrica não foi concluída. ' +
+              'Você poderá tentar novamente na página de biometria.'
+            );
+            this.loginRequested.emit();
+          }
         },
         error: (err) => {
           console.error('Registration error', err);
           this.isLoading.set(false);
+          this.verificationStatus.set('pending');
           alert(this.t().bioError || 'Erro ao registrar user. Tente novamente.');
         }
       });
@@ -216,7 +302,7 @@ export class RegisterComponent {
   get canSubmit(): boolean {
     return this.form.valid &&
       this.capturedPhoto() !== null &&
-      this.verificationStatus() === 'success' &&
+      (this.verificationStatus() === 'captured' || this.verificationStatus() === 'success') &&
       !this.isLoading();
   }
 }

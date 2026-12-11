@@ -8,6 +8,8 @@ export const environment = {
   production: true,
   supabaseUrl: (import.meta as unknown as { env: Record<string, string | undefined> }).env['NG_APP_SUPABASE_URL'] ?? '',
   supabaseKey: (import.meta as unknown as { env: Record<string, string | undefined> }).env['NG_APP_SUPABASE_ANON_KEY'] ?? '',
-  // Etapa 3: ver environment.ts (mesmo padrão NG_APP_*).
-  geminiApiKey: (import.meta as unknown as { env: Record<string, string | undefined> }).env['NG_APP_GEMINI_API_KEY'] ?? '',
+  // Etapa 5 (C4): sem chave do Gemini no bundle — proxy no backend.
+  // Etapa 5 (B2/B3): base da API FastAPI (sem segredo — o JWT da
+  // sessão Supabase vai no header Authorization de cada chamada).
+  apiUrl: (import.meta as unknown as { env: Record<string, string | undefined> }).env['NG_APP_API_URL'] ?? 'http://localhost:8000/api/v1',
 };

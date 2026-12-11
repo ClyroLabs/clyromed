@@ -32,6 +32,13 @@ class Settings(BaseSettings):
     liveness_threshold: float = 0.85
     max_face_distance: float = 0.4
 
+    # WebAuthn / Passkeys (Etapa 5, B5) — provisão via ambiente.
+    # rp_id é o domínio (ex.: clyro-med.vercel.app); origin é a
+    # origem exata do frontend (ex.: https://clyro-med.vercel.app).
+    webauthn_rp_id: str = ""
+    webauthn_rp_name: str = "Clyro Med"
+    webauthn_origin: str = ""
+
     # Security
     jwt_secret_key: str = "change-me-in-production"
     jwt_algorithm: str = "HS256"

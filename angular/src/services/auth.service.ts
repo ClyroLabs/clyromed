@@ -56,11 +56,12 @@ export class AuthService {
         // biometric_verified. A senha NUNCA vai para esta tabela: a
         // autenticação é responsabilidade exclusiva do Supabase Auth.
         // A foto capturada (data URL base64) não é persistida em
-        // avatar_url — não há upload para o Storage neste fluxo; o
-        // upload de avatar fica para a Etapa 5 (módulo cliente da API).
-        // biometric_verified começa false: a verificação no cadastro é
-        // mock (register.component.ts) e a verificação real (liveness)
-        // é governança da Etapa 4, ainda sem integração no frontend.
+        // avatar_url — o upload vai pelo bucket `avatars` via
+        // uploadAvatar() (POST /storage/avatar, Etapa 5, B2).
+        // biometric_verified começa false: a verificação real é o
+        // liveness do cadastro (register.component.ts chama
+        // POST /biometrics/liveness e depois POST /biometrics/enroll;
+        // só o enroll marca biometric_verified=true).
         const { error: dbError } = await this.supabase
           .from('users')
           .insert({
@@ -91,6 +92,56 @@ export class AuthService {
         }
       })
     );
+  }
+
+  /**
+   * Etapa 5 (B2) — upload do avatar para o bucket `avatars` via API
+   * FastAPI (POST /storage/avatar). O caminho é persistido em
+   * users.avatar_url pelo backend (upsert: substitui o anterior).
+   * A foto capturada no cadastro NÃO vai mais como base64 para o
+   * perfil — o avatar só existe via este upload.
+   */
+  async uploadAvatar(file: File): Promise<string> {
+    const { data: { session } } = await this.supabase.auth.getSession();
+    if (!session?.access_token) throw new Error('Sessão expirada. Faça login novamente.');
+    const form = new FormData();
+    form.append('image', file);
+    const res = await fetch(`${environment.apiUrl}/storage/avatar`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${session.access_token}` },
+      body: form,
+    });
+    if (!res.ok) {
+      const detail = await res.json().catch(() => ({}));
+      throw new Error(detail?.detail || 'Falha no upload do avatar.');
+    }
+    const body = await res.json();
+    return body.avatar_path as string;
+  }
+
+  /** URL assinada (1 h) do avatar — o bucket é privado. */
+  async getAvatarUrl(): Promise<string | null> {
+    const { data: { session } } = await this.supabase.auth.getSession();
+    if (!session?.access_token) return null;
+    const res = await fetch(`${environment.apiUrl}/storage/avatar-url`, {
+      headers: { Authorization: `Bearer ${session.access_token}` },
+    });
+    if (!res.ok) return null;
+    const body = await res.json();
+    return body.avatar_url as string;
+  }
+
+  /** Token da sessão Supabase para chamadas autenticadas à API. */
+  async getAccessToken(): Promise<string> {
+    const { data: { session } } = await this.supabase.auth.getSession();
+    if (!session?.access_token) throw new Error('Sessão expirada. Faça login novamente.');
+    return session.access_token;
+  }
+
+  /** Id do usuário da sessão atual (para o enroll de biometria). */
+  async getCurrentUserId(): Promise<string | null> {
+    const { data: { user } } = await this.supabase.auth.getUser();
+    return user?.id ?? null;
   }
 
   /**

@@ -1,0 +1,16 @@
+# Clyro Med — Render (Etapa 5, A8).
+#
+# O backend FastAPI em si NÃO é deployado por este arquivo nesta etapa
+# (deploy só na Etapa 9, após revisão do Revisor/QA, testes e aprovação
+# do Bruno). Este arquivo só define o Cron Job de escalonamento de
+# revisões vencidas, que passa a existir quando o serviço for criado no
+# Render. Até lá, o disparo é manual (POST /diagnostics/reviews/escalate,
+# ADMIN) ou rodando backend-v3/scripts/escalate_overdue.py com as
+# variáveis SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY provisionadas.
+services:
+  - type: cron
+    name: clyromed-escalate-overdue
+    env: python
+    schedule: "0 8 * * *" # diário, 08:00 UTC
+    buildCommand: pip install supabase
+    startCommand: python backend-v3/scripts/escalate_overdue.py

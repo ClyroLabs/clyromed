@@ -43,21 +43,32 @@ async def reasoning_worker_node(state: ClinicalState) -> ClinicalState:
     sempre caía no fallback por regras e `risk_score` ficava sempre 0.0.
     Agora o nó instancia GeminiService (com o método analyze_symptoms criado
     na Etapa 3) e calcula o risk_score heurístico nos dois caminhos (LLM e
-    fallback). Sem GEMINI_API_KEY, o serviço devolve resposta simulada e o
-    fallback por regras continua valendo.
+    fallback). Sem GEMINI_API_KEY, analyze_symptoms levanta 503 e o nó cai
+    no fallback por regras (Etapa 5: sem resposta simulada de IA).
+
+    Etapa 5 (A6): o histórico vem de health_records reais e SÓ com
+    consentimento (rag_service.get_patient_context); sem consentimento,
+    o prompt diz explicitamente que não há histórico disponível.
     """
     logger.info(f"--- REASONING NODE: Correlating vitals for {state['patient_id']} ---")
 
     vitals = state.get("vital_signs", {})
     hr_bpm = vitals.get("heart_rate_bpm", 70.0)
     stress = vitals.get("stress_index", 0.0)
+    vitals_source = vitals.get("source", "desconhecida")
 
-    # 1. RAG Integration (Fetching FHIR history)
+    # 1. RAG Integration (prontuário real, só com consentimento)
     rag_service = get_cognitive_scaffold()
     rag_service.store_vital_sign(state['patient_id'], vitals)
     context = rag_service.get_patient_context(state['patient_id'])
+    consent = context.get("consent_granted", False)
 
     patient_history = context["fhir_history"].get("conditions", [])
+    history_note = (
+        f"Histórico (health_records): {patient_history}"
+        if consent
+        else "Histórico: NÃO DISPONÍVEL (sem consentimento para uso dos dados de saúde)."
+    )
 
     # 2. Risk Calculation (heurística baseada em regras — ver heuristic_risk_score)
     risk_score = heuristic_risk_score(hr_bpm, stress, patient_history)
@@ -69,8 +80,8 @@ async def reasoning_worker_node(state: ClinicalState) -> ClinicalState:
     {context.get("rag_clinical_guidelines", "")}
 
     [DADOS DO PACIENTE]
-    Histórico (FHIR): {patient_history}
-    Frequência Cardíaca Atual (rPPG): {hr_bpm} bpm
+    {history_note}
+    Frequência Cardíaca Atual ({vitals_source}): {hr_bpm} bpm
     Índice de Estresse (0-1): {stress}
 
     Com base no histórico e nos sinais vitais acima, avalie a condição atual do paciente.
@@ -79,8 +90,10 @@ async def reasoning_worker_node(state: ClinicalState) -> ClinicalState:
     Responda EXCLUSIVAMENTE com um JSON válido no formato:
     {{
         "clinical_rationale": "Sua análise fundamentada no RAG",
-        "recommended_interventions": ["Intervenção 1 extraída do RAG", "Intervenção 2..."]
+        "recommended_interventions": ["Intervenção 1 extraída do RAG", "Intervenção 2..."],
+        "confidence": 0.0
     }}
+    onde "confidence" é um número entre 0 e 1 com a sua confiança na análise.
     """
 
     try:
@@ -96,7 +109,7 @@ async def reasoning_worker_node(state: ClinicalState) -> ClinicalState:
     except Exception as e:
         logger.warning(f"reasoning_node: Gemini falhou ({e}); usando fallback por regras.")
         # Fallback RAG extraction rule
-        state["clinical_rationale"] = f"Análise RAG baseada em regras gerada. (Estresse rPPG: {stress:.2f}). Diretriz RAG consultada."
+        state["clinical_rationale"] = f"Análise RAG baseada em regras gerada. (Estresse {vitals_source}: {stress:.2f}). Diretriz RAG consultada."
         interventions = ["Observação Clínica"]
         if "Alzheimer" in str(patient_history) and stress > 0.7:
             interventions = ["Terapias psicológicas", "Estimulação cognitiva"]

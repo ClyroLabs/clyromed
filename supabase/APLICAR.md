@@ -8,6 +8,63 @@ de domínio (urbanismo/documentos → saúde) antes de qualquer aplicação.
 
 ---
 
+# Etapa 5 — Storage (migração 20261210_etapa5_storage.sql)
+
+**11/12/2026. Nada aqui foi aplicado no Supabase live — só o arquivo existe.**
+Pré-requisito: schema da Etapa 3 + migração da Etapa 4 aplicadas
+(as políticas usam `public.has_role` e `public.can_access_patient`,
+criados na Etapa 4).
+
+## O que a migração cria
+
+- Buckets privados `avatars` (5 MB; JPEG/PNG/WebP) e
+  `clinical-documents` (20 MB; PDF, imagens, texto) — `public = false`,
+  acesso só por URL assinada (1 h, via API).
+- 6 políticas em `storage.objects`: dono lê/escreve o próprio avatar
+  (ADMIN tudo); dono/médico do paciente/cuidador/ADMIN leem e enviam
+  documentos clínicos. Sem política UPDATE/DELETE em
+  `clinical-documents` — o original é imutável no fluxo da API.
+
+## Passo 1 — Rodar a migração
+
+1. No painel: **SQL Editor → New query**.
+2. Cole o conteúdo inteiro de
+   `supabase/migrations/20261210_etapa5_storage.sql` e clique em **Run**.
+
+## Passo 2 — Verificar
+
+```sql
+-- 1. Buckets privados
+select id, public, file_size_limit from storage.buckets
+  where id in ('avatars', 'clinical-documents');
+-- esperado: 2 linhas, public = false em ambas
+
+-- 2. Políticas de Storage
+select policyname from pg_policies where schemaname = 'storage'
+  and tablename = 'objects'
+  and policyname in ('avatars_select_own','avatars_write_own',
+    'avatars_update_own','avatars_delete_own',
+    'clinical_docs_storage_read','clinical_docs_storage_write')
+  order by 1;
+-- esperado: 6 linhas
+```
+
+## Reverter — Etapa 5 (só o Storage; NÃO toca nas tabelas)
+
+```sql
+drop policy if exists avatars_select_own on storage.objects;
+drop policy if exists avatars_write_own on storage.objects;
+drop policy if exists avatars_update_own on storage.objects;
+drop policy if exists avatars_delete_own on storage.objects;
+drop policy if exists clinical_docs_storage_read on storage.objects;
+drop policy if exists clinical_docs_storage_write on storage.objects;
+delete from storage.buckets where id in ('avatars', 'clinical-documents');
+-- ATENÇÃO: apagar o bucket não apaga os objetos se houver arquivos;
+-- esvazie os buckets no painel (Storage) antes, se for reverter.
+```
+
+---
+
 # Etapa 4 — Governança (migração 20261210_etapa4_governanca.sql)
 
 **10/12/2026. Nada aqui foi aplicado no Supabase live — só o arquivo existe.**
@@ -320,3 +377,58 @@ Depois de reverter, rode o script inteiro de novo (Passo 2).
   depois do RLS completo.
 - **Backup:** antes de aplicar num projeto que já tenha dados, faça um backup
   (Database → Backups) ou use um projeto novo.
+
+---
+
+# Etapa 5 — API clínica + Storage (11/12/2026)
+
+**Nada aqui foi aplicado no Supabase live nesta etapa — só os arquivos
+existem.** A migração da Etapa 4 (A1) continua pendente de aplicação:
+nesta sessão não havia acesso provisionado ao Supabase (sem conector
+nem credencial no cofre), então nenhum dado foi lido ou alterado no
+banco live. Aplicar pelo painel (SQL Editor), na ordem:
+
+1. `supabase/schema.sql` (Etapa 3, se ainda não aplicado);
+2. `supabase/migrations/20261210_etapa4_governanca.sql` (Etapa 4) —
+   depois rodar as queries de verificação do § Etapa 4 acima
+   (14 tabelas, 39 políticas, 13 funções, 11 triggers; 0 tabelas
+   urbanísticas);
+3. `supabase/migrations/20261210_etapa5_storage.sql` (Trilha 2, B1 —
+   buckets `avatars` e `clinical-documents`, privados, + políticas
+   de Storage);
+4. `supabase/migrations/20261210_etapa5_data_export_jobs.sql`
+   (Trilha 1, A4 — tabela `data_export_jobs` do portal de dados).
+
+## Verificar (Etapa 5, SQL Editor, só leitura)
+
+```sql
+-- Buckets privados (B1)
+select id, public from storage.buckets
+  where id in ('avatars', 'clinical-documents');
+-- esperado: 2 linhas, public = false nas duas
+
+-- Políticas de Storage (B1)
+select policyname from pg_policies where schemaname = 'storage'
+  and tablename = 'objects'
+  and policyname in ('avatars_select_own', 'avatars_write_own',
+    'avatars_update_own', 'avatars_delete_own',
+    'clinical_docs_storage_read', 'clinical_docs_storage_write');
+-- esperado: 6 linhas
+
+-- Jobs de exportação (A4)
+select table_name from information_schema.tables
+  where table_schema = 'public' and table_name = 'data_export_jobs';
+-- esperado: 1 linha
+select * from data_export_jobs limit 5; -- esperado: 0 linhas
+```
+
+## Agendamento do escalonamento (A8)
+
+O `escalate_overdue_auto()` é disparado pelo Cron Job do host
+(Render — `render.yaml`, serviço `clyromed-escalate-overdue`,
+diário 08:00 UTC), que roda
+`backend-v3/scripts/escalate_overdue.py` com `SUPABASE_URL` e
+`SUPABASE_SERVICE_ROLE_KEY` provisionadas no host. O script registra
+cada disparo em `audit_log` (action `escalate_overdue_auto`,
+trigger `cron`). Até o deploy (Etapa 9), o disparo é manual:
+POST `/api/v1/diagnostics/reviews/escalate` (ADMIN).

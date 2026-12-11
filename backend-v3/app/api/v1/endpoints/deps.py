@@ -86,6 +86,39 @@ def get_current_user(
     }
 
 
+def require_self_or_admin(target_user_id: str, current_user: dict) -> None:
+    """403 quando o chamador não é o próprio usuário nem ADMIN (Etapa 5).
+
+    O papel ADMIN é lido do token; quando o token não traz papel, a
+    conferência é feita na tabela `users` (best-effort, sem derrubar
+    o acesso do próprio usuário).
+    """
+    if current_user.get("user_id") == target_user_id:
+        return
+    if current_user.get("role") == "ADMIN":
+        return
+    try:
+        from app.core.supabase_client import get_supabase_client
+
+        client = get_supabase_client()
+        if client is not None:
+            res = (
+                client.table("users")
+                .select("role")
+                .eq("id", current_user.get("user_id"))
+                .single()
+                .execute()
+            )
+            if (res.data or {}).get("role") == "ADMIN":
+                return
+    except Exception:  # noqa: BLE001 - sem banco, vale só o token
+        pass
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Acesso restrito ao próprio usuário ou a ADMIN.",
+    )
+
+
 def require_role(*roles: str):
     """Factory de dependência: exige um dos papéis informados (lido do token).
 
